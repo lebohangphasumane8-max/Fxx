@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FX Alerts">
+<title>FX Price Alerts</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap');
+
+  :root {
+    --bg: #070c1a;
+    --surface: #0e1528;
+    --surface2: #151e35;
+    --border: #1e2d50;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --buy: #00e676;
+    --sell: #ff3d5a;
+    --warn: #ffd600;
+    --text: #e8eaf6;
+    --muted: #5c6bc0;
+    --alert-active: #7c3aed;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, #0e1528 0%, #151e35 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px 10px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--text); }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sell);
+  }
+
+  .status-dot.live { background: var(--buy); animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .alert-count-bar {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .count-chip {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.3px;
+  }
+
+  .chip-active { background: rgba(124,58,237,0.2); color: #a78bfa; border: 1px solid rgba(124,58,237,0.4); }
+  .chip-triggered { background: rgba(255,61,90,0.15); color: var(--sell); border: 1px solid rgba(255,61,90,0.3); }
+  .chip-info { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.2); }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    flex-shrink: 0;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background: rgba(0,212,255,0.05);
+  }
+
+  /* MAIN */
+  .main { padding: 12px; }
+
+  /* ADD ALERT FORM */
+  .add-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+
+  .card-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .form-row.trio { grid-template-columns: 1fr 1fr 1fr; }
+
+  select, input[type="number"], input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 10px 12px;
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.2s;
+  }
+
+  select:focus, input:focus {
+    border-color: var(--accent);
+  }
+
+  .label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .field { display: flex; flex-direction: column; }
+
+  .direction-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .dir-btn {
+    padding: 10px;
+    border-radius: 8px;
+    border: 2px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .dir-btn.above.selected {
+    border-color: var(--buy);
+    color: var(--buy);
+    background: rgba(0,230,118,0.1);
+  }
+
+  .dir-btn.below.selected {
+    border-color: var(--sell);
+    color: var(--sell);
+    background: rgba(255,61,90,0.1);
+  }
+
+  .btn-add {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent2), #4f46e5);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 13px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: opacity 0.2s;
+  }
+
+  .btn-add:active { opacity: 0.85; }
+
+  /* PRICE INPUT NOTE */
+  .price-note {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+    letter-spacing: 0.3px;
+  }
+
+  /* ALERTS LIST */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 0 2px;
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .clear-all {
+    font-size: 11px;
+    color: var(--sell);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,61,90,0.3);
+    background: rgba(255,61,90,0.08);
+  }
+
+  .alert-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .alert-item.triggered {
+    border-color: var(--sell);
+    background: rgba(255,61,90,0.05);
+    animation: flash 0.5s ease 3;
+  }
+
+  .alert-item.above-alert { border-left: 3px solid var(--buy); }
+  .alert-item.below-alert { border-left: 3px solid var(--sell); }
+
+  @keyframes flash {
+    0%, 100% { background: rgba(255,61,90,0.05); }
+    50% { background: rgba(255,61,90,0.2); }
+  }
+
+  .pair-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    min-width: 64px;
+    text-align: center;
+  }
+
+  .alert-info { flex: 1; min-width: 0; }
+
+  .alert-price {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .alert-dir {
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 2px;
+  }
+
+  .alert-dir.above { color: var(--buy); }
+  .alert-dir.below { color: var(--sell); }
+
+  .alert-note {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .alert-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-end;
+  }
+
+  .toggle-btn {
+    width: 36px;
+    height: 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+  }
+
+  .toggle-btn.on { background: var(--accent2); }
+  .toggle-btn.off { background: var(--border); }
+
+  .toggle-btn::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s;
+  }
+
+  .toggle-btn.on::after { left: 18px; }
+  .toggle-btn.off::after { left: 2px; }
+
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    padding: 2px;
+    line-height: 1;
+  }
+
+  .delete-btn:active { color: var(--sell); }
+
+  .triggered-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 9px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--sell);
+    padding: 2px 6px;
+    border-radius: 6px;
+    letter-spacing: 0.8px;
+  }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-text { font-size: 13px; line-height: 1.6; }
+
+  /* NOTIFICATION PERMISSION */
+  .notif-banner {
+    background: rgba(0,212,255,0.08);
+    border: 1px solid rgba(0,212,255,0.25);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .notif-text {
+    font-size: 12px;
+    color: var(--accent);
+    flex: 1;
+    line-height: 1.4;
+  }
+
+  .notif-btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  /* CURRENT PRICE DISPLAY */
+  .current-price-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+  }
+
+  .live-price {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .live-price.fetched { color: var(--buy); }
+
+  /* HISTORY TAB */
+  .history-item {
+    background: var(--surface);
+    border: 1px solid rgba(255,61,90,0.2);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .history-time {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  /* SETTINGS TAB */
+  .settings-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .settings-row:last-child { border-bottom: none; }
+
+  .settings-label { font-size: 13px; font-weight: 500; }
+  .settings-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .toggle-large {
+    width: 46px;
+    height: 24px;
+    border-radius: 12px;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+
+  .toggle-large.on { background: var(--accent2); }
+  .toggle-large.off { background: var(--border); }
+
+  .toggle-large::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s;
+  }
+
+  .toggle-large.on::after { left: 24px; }
+  .toggle-large.off::after { left: 3px; }
+
+  /* FLASHING SCREEN OVERLAY */
+  .flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(255,61,90,0.35);
+    z-index: 9999;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+
+  .flash-overlay.active { opacity: 1; }
+
+  /* INSTALL BANNER */
+  .install-banner {
+    background: rgba(124,58,237,0.1);
+    border: 1px solid rgba(124,58,237,0.3);
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: #a78bfa;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .install-icon { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<div class="flash-overlay" id="flashOverlay"></div>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo">FX<span>Alert</span></div>
+    <div class="status-pill">
+      <div class="status-dot" id="statusDot"></div>
+      <span id="statusText">OFFLINE</span>
+    </div>
+  </div>
+  <div class="alert-count-bar">
+    <span class="count-chip chip-active" id="activeCount">0 ACTIVE</span>
+    <span class="count-chip chip-triggered" id="triggeredCount">0 TRIGGERED</span>
+    <span class="count-chip chip-info" id="monitorCount">0 PAIRS</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('alerts')">⚡ ALERTS</div>
+  <div class="tab" onclick="showTab('add')">＋ ADD</div>
+  <div class="tab" onclick="showTab('history')">📋 HISTORY</div>
+  <div class="tab" onclick="showTab('settings')">⚙️ SETTINGS</div>
+</div>
+
+<!-- ALERTS TAB -->
+<div class="main" id="tab-alerts">
+
+  <div class="notif-banner" id="notifBanner" style="display:none">
+    <div class="notif-text">Enable notifications so alerts fire even when screen is off</div>
+    <button class="notif-btn" onclick="requestNotif()">ALLOW</button>
+  </div>
+
+  <div class="install-banner" id="installBanner" style="display:none">
+    <span class="install-icon">📲</span>
+    <span>Tap the <strong>⋮ menu → Add to Home Screen</strong> to install as an app</span>
+  </div>
+
+  <div id="alertsList"></div>
+</div>
+
+<!-- ADD TAB -->
+<div class="main" id="tab-add" style="display:none">
+  <div class="add-card">
+    <div class="card-title">New Price Alert</div>
+
+    <div class="form-row">
+      <div class="field">
+        <div class="label">Currency Pair</div>
+        <select id="pairSelect"></select>
+      </div>
+      <div class="field">
+        <div class="label">Alert Price</div>
+        <input type="number" id="alertPrice" placeholder="1.2850" step="0.00001">
+        <div class="price-note" id="pipsNote"></div>
+      </div>
+    </div>
+
+    <div class="label" style="margin-bottom:6px">Direction</div>
+    <div class="direction-row">
+      <button class="dir-btn above" id="btnAbove" onclick="setDir('above')">▲ PRICE GOES ABOVE</button>
+      <button class="dir-btn below" id="btnBelow" onclick="setDir('below')">▼ PRICE GOES BELOW</button>
+    </div>
+
+    <div class="field" style="margin-bottom:10px">
+      <div class="label">Note (optional)</div>
+      <input type="text" id="alertNote" placeholder="e.g. sell limit zone, OB entry...">
+    </div>
+
+    <button class="btn-add" onclick="addAlert()">+ SET ALERT</button>
+  </div>
+
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;">
+    <div class="card-title" style="margin-bottom:8px">All 28 Pairs Available</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;" id="allPairsGrid"></div>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div class="main" id="tab-history" style="display:none">
+  <div class="section-header">
+    <div class="section-title">Triggered History</div>
+    <div class="clear-all" onclick="clearHistory()">CLEAR</div>
+  </div>
+  <div id="historyList"></div>
+</div>
+
+<!-- SETTINGS TAB -->
+<div class="main" id="tab-settings" style="display:none">
+  <div class="settings-card">
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Sound Alert</div>
+        <div class="settings-sub">Beep when price is hit</div>
+      </div>
+      <button class="toggle-large on" id="toggleSound" onclick="toggleSetting('sound')"></button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Vibration</div>
+        <div class="settings-sub">Vibrate on trigger</div>
+      </div>
+      <button class="toggle-large on" id="toggleVibrate" onclick="toggleSetting('vibrate')"></button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Visual Flash</div>
+        <div class="settings-sub">Screen flashes red on trigger</div>
+      </div>
+      <button class="toggle-large on" id="toggleFlash" onclick="toggleSetting('flash')"></button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Push Notification</div>
+        <div class="settings-sub">System notification when triggered</div>
+      </div>
+      <button class="toggle-large on" id="toggleNotif" onclick="toggleSetting('notif')"></button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Auto-disable After Trigger</div>
+        <div class="settings-sub">Alert fires once then turns off</div>
+      </div>
+      <button class="toggle-large on" id="toggleAutoOff" onclick="toggleSetting('autoOff')"></button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Repeat Alert Every</div>
+        <div class="settings-sub">Seconds between repeat beeps</div>
+      </div>
+      <select id="repeatInterval" style="width:80px;padding:6px 10px;font-size:13px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);">
+        <option value="0">Once</option>
+        <option value="5">5s</option>
+        <option value="10" selected>10s</option>
+        <option value="30">30s</option>
+        <option value="60">60s</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="settings-card">
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Price Source</div>
+        <div class="settings-sub">Free public API (Frankfurter)</div>
+      </div>
+      <span style="font-size:11px;color:var(--accent);font-weight:600;">FREE</span>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div class="settings-label">Refresh Rate</div>
+        <div class="settings-sub">How often to check price</div>
+      </div>
+      <select id="refreshRate" style="width:80px;padding:6px 10px;font-size:13px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);" onchange="updateRefreshRate()">
+        <option value="5000">5s</option>
+        <option value="10000" selected>10s</option>
+        <option value="30000">30s</option>
+        <option value="60000">60s</option>
+      </select>
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:16px 0;color:var(--muted);font-size:11px;letter-spacing:0.5px;">
+    FX ALERT v1.0 · All 28 Pairs · Hare Krishna 🪷
+  </div>
+</div>
+
+<script>
+// ── ALL 28 PAIRS ──
+const PAIRS = [
+  'EURUSD','GBPUSD','USDJPY','USDCHF','USDCAD','AUDUSD','NZDUSD',
+  'EURGBP','EURJPY','EURCHF','EURCAD','EURAUD','EURNZD',
+  'GBPJPY','GBPCHF','GBPCAD','GBPAUD','GBPNZD',
+  'AUDJPY','AUDCHF','AUDCAD','AUDNZD',
+  'NZDJPY','NZDCHF','NZDCAD',
+  'CADJPY','CADCHF',
+  'CHFJPY'
+];
+
+// ── STATE ──
+let alerts = JSON.parse(localStorage.getItem('fxAlerts') || '[]');
+let history = JSON.parse(localStorage.getItem('fxHistory') || '[]');
+let prices = {};
+let settings = JSON.parse(localStorage.getItem('fxSettings') || JSON.stringify({
+  sound: true, vibrate: true, flash: true, notif: true, autoOff: true
+}));
+let selectedDir = 'above';
+let refreshInterval = null;
+let repeatTimers = {};
+let audioCtx = null;
+
+// ── INIT ──
+function init() {
+  populatePairSelect();
+  populatePairsGrid();
+  renderAlerts();
+  renderHistory();
+  applySettings();
+  checkNotifPermission();
+  startPriceFeed();
+  showInstallHint();
+}
+
+function populatePairSelect() {
+  const sel = document.getElementById('pairSelect');
+  PAIRS.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p;
+    o.textContent = p.slice(0,3) + '/' + p.slice(3);
+    sel.appendChild(o);
+  });
+  sel.addEventListener('change', updatePipsNote);
+}
+
+function populatePairsGrid() {
+  const grid = document.getElementById('allPairsGrid');
+  PAIRS.forEach(p => {
+    const chip = document.createElement('div');
+    chip.style.cssText = 'font-family:Space Mono,monospace;font-size:10px;font-weight:700;padding:4px 8px;border-radius:6px;border:1px solid var(--border);color:var(--muted);background:var(--surface2);cursor:pointer;';
+    chip.textContent = p.slice(0,3)+'/'+p.slice(3);
+    chip.onclick = () => {
+      document.getElementById('pairSelect').value = p;
+      showTab('add');
+    };
+    grid.appendChild(chip);
+  });
+}
+
+function updatePipsNote() {
+  const pair = document.getElementById('pairSelect').value;
+  const isJpy = pair.includes('JPY');
+  document.getElementById('pipsNote').textContent = isJpy ? '2 decimal places (e.g. 155.20)' : '5 decimal places (e.g. 1.26500)';
+}
+
+// ── DIRECTION ──
+function setDir(dir) {
+  selectedDir = dir;
+  document.getElementById('btnAbove').classList.toggle('selected', dir === 'above');
+  document.getElementById('btnBelow').classList.toggle('selected', dir === 'below');
+}
+setDir('above');
+
+// ── ADD ALERT ──
+function addAlert() {
+  const pair = document.getElementById('pairSelect').value;
+  const price = parseFloat(document.getElementById('alertPrice').value);
+  const note = document.getElementById('alertNote').value.trim();
+
+  if (!pair || isNaN(price) || price <= 0) {
+    alert('Please enter a valid pair and price.');
+    return;
+  }
+
+  const alert_ = {
+    id: Date.now(),
+    pair,
+    price,
+    direction: selectedDir,
+    note,
+    active: true,
+    triggered: false,
+    createdAt: new Date().toLocaleTimeString()
+  };
+
+  alerts.push(alert_);
+  saveAlerts();
+  renderAlerts();
+  showTab('alerts');
+
+  // clear form
+  document.getElementById('alertPrice').value = '';
+  document.getElementById('alertNote').value = '';
+}
+
+// ── RENDER ALERTS ──
+function renderAlerts() {
+  const list = document.getElementById('alertsList');
+  const active = alerts.filter(a => !a.triggered);
+  const triggered = alerts.filter(a => a.triggered);
+
+  let html = '';
+
+  if (active.length === 0 && triggered.length === 0) {
+    html = `<div class="empty"><div class="empty-icon">🎯</div><div class="empty-text">No alerts set.<br>Tap <strong>+ ADD</strong> to create your first alert.</div></div>`;
+  }
+
+  if (active.length > 0) {
+    html += `<div class="section-header"><div class="section-title">Active Alerts</div><div class="clear-all" onclick="clearTriggered()">CLEAR TRIGGERED</div></div>`;
+    active.forEach(a => { html += alertHTML(a); });
+  }
+
+  if (triggered.length > 0) {
+    html += `<div class="section-header" style="margin-top:12px"><div class="section-title">Triggered</div></div>`;
+    triggered.forEach(a => { html += alertHTML(a); });
+  }
+
+  list.innerHTML = html;
+
+  // update counts
+  document.getElementById('activeCount').textContent = active.length + ' ACTIVE';
+  document.getElementById('triggeredCount').textContent = triggered.length + ' TRIGGERED';
+  const pairs = [...new Set(alerts.map(a => a.pair))];
+  document.getElementById('monitorCount').textContent = pairs.length + ' PAIRS';
+}
+
+function alertHTML(a) {
+  const dirClass = a.direction === 'above' ? 'above' : 'below';
+  const dirLabel = a.direction === 'above' ? '▲ PRICE ABOVE' : '▼ PRICE BELOW';
+  const currentP = prices[a.pair] ? `<span class="live-price fetched">NOW: ${formatPrice(a.pair, prices[a.pair])}</span>` : `<span class="live-price">fetching...</span>`;
+  const isJpy = a.pair.includes('JPY');
+  const priceStr = isJpy ? a.price.toFixed(3) : a.price.toFixed(5);
+
+  return `
+  <div class="alert-item ${dirClass}-alert ${a.triggered ? 'triggered' : ''}" id="alert-${a.id}">
+    ${a.triggered ? '<div class="triggered-badge">HIT</div>' : ''}
+    <div class="pair-badge">${a.pair.slice(0,3)}/${a.pair.slice(3)}</div>
+    <div class="alert-info">
+      <div class="alert-price">${priceStr}</div>
+      <div class="alert-dir ${dirClass}">${dirLabel}</div>
+      ${a.note ? `<div class="alert-note">${a.note}</div>` : ''}
+      <div class="current-price-row">${currentP}</div>
+    </div>
+    <div class="alert-actions">
+      <button class="toggle-btn ${a.active && !a.triggered ? 'on' : 'off'}" onclick="toggleAlert(${a.id})"></button>
+      <button class="delete-btn" onclick="deleteAlert(${a.id})">✕</button>
+    </div>
+  </div>`;
+}
+
+function formatPrice(pair, price) {
+  return pair.includes('JPY') ? price.toFixed(3) : price.toFixed(5);
+}
+
+// ── ALERT ACTIONS ──
+function toggleAlert(id) {
+  const a = alerts.find(x => x.id === id);
+  if (a) { a.active = !a.active; saveAlerts(); renderAlerts(); }
+}
+
+function deleteAlert(id) {
+  alerts = alerts.filter(x => x.id !== id);
+  saveAlerts();
+  renderAlerts();
+}
+
+function clearTriggered() {
+  alerts = alerts.filter(a => !a.triggered);
+  saveAlerts();
+  renderAlerts();
+}
+
+function saveAlerts() {
+  localStorage.setItem('fxAlerts', JSON.stringify(alerts));
+}
+
+// ── PRICE FEED ──
+async function fetchPrices() {
+  // Get unique base currencies needed
+  const activePairs = alerts.filter(a => a.active && !a.triggered).map(a => a.pair);
+  if (activePairs.length === 0) return;
+
+  const bases = [...new Set(activePairs.map(p => p.slice(0,3)))];
+
+  try {
+    for (const base of bases) {
+      const url = `https://api.frankfurter.app/latest?from=${base}`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+
+      if (data.rates) {
+        activePairs.filter(p => p.startsWith(base)).forEach(pair => {
+          const quote = pair.slice(3);
+          if (data.rates[quote]) {
+            prices[pair] = data.rates[quote];
+          }
+        });
+
+        // Also handle reversed pairs (e.g. USDGBP → 1/GBPUSD)
+        activePairs.filter(p => p.endsWith(base)).forEach(pair => {
+          const quoteCurrency = pair.slice(0,3);
+          if (data.rates[quoteCurrency]) {
+            prices[pair] = 1 / data.rates[quoteCurrency];
+          }
+        });
+      }
+    }
+
+    updateStatusOnline();
+    checkAlertTriggers();
+    renderAlerts();
+  } catch (e) {
+    updateStatusOffline();
+  }
+}
+
+function updateStatusOnline() {
+  document.getElementById('statusDot').className = 'status-dot live';
+  document.getElementById('statusText').textContent = 'LIVE';
+}
+
+function updateStatusOffline() {
+  document.getElementById('statusDot').className = 'status-dot';
+  document.getElementById('statusText').textContent = 'OFFLINE';
+}
+
+function startPriceFeed() {
+  fetchPrices();
+  const rate = parseInt(document.getElementById('refreshRate').value);
+  if (refreshInterval) clearInterval(refreshInterval);
+  refreshInterval = setInterval(fetchPrices, rate);
+}
+
+function updateRefreshRate() {
+  startPriceFeed();
+}
+
+// ── CHECK TRIGGERS ──
+function checkAlertTriggers() {
+  let anyTriggered = false;
+
+  alerts.forEach(a => {
+    if (!a.active || a.triggered) return;
+    const currentPrice = prices[a.pair];
+    if (!currentPrice) return;
+
+    const hit = (a.direction === 'above' && currentPrice >= a.price) ||
+                (a.direction === 'below' && currentPrice <= a.price);
+
+    if (hit) {
+      anyTriggered = true;
+      if (settings.autoOff) a.triggered = true;
+      fireAlert(a, currentPrice);
+    }
+  });
+
+  if (anyTriggered) { saveAlerts(); renderAlerts(); }
+}
+
+function fireAlert(a, currentPrice) {
+  const msg = `🚨 ${a.pair.slice(0,3)}/${a.pair.slice(3)} ${a.direction === 'above' ? 'ABOVE' : 'BELOW'} ${formatPrice(a.pair, a.price)} — Now: ${formatPrice(a.pair, currentPrice)}`;
+
+  // Sound
+  if (settings.sound) playBeep();
+
+  // Vibrate
+  if (settings.vibrate && navigator.vibrate) {
+    navigator.vibrate([300, 100, 300, 100, 600]);
+  }
+
+  // Flash
+  if (settings.flash) doFlash();
+
+  // Notification
+  if (settings.notif && Notification.permission === 'granted') {
+    new Notification('FX Price Alert', { body: msg, icon: '' });
+  }
+
+  // Add to history
+  history.unshift({
+    id: Date.now(),
+    pair: a.pair,
+    price: a.price,
+    direction: a.direction,
+    hitAt: currentPrice,
+    time: new Date().toLocaleString(),
+    note: a.note
+  });
+  if (history.length > 50) history.pop();
+  localStorage.setItem('fxHistory', JSON.stringify(history));
+  renderHistory();
+
+  // Repeat alert
+  const interval = parseInt(document.getElementById('repeatInterval').value);
+  if (interval > 0 && !settings.autoOff) {
+    if (repeatTimers[a.id]) clearInterval(repeatTimers[a.id]);
+    repeatTimers[a.id] = setInterval(() => {
+      if (settings.sound) playBeep();
+      if (settings.vibrate && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    }, interval * 1000);
+    setTimeout(() => clearInterval(repeatTimers[a.id]), 60000);
+  }
+}
+
+// ── SOUND ──
+function playBeep() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const freqs = [880, 1100, 880, 660];
+    freqs.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.frequency.value = freq;
+      osc.type = 'sine';
+      const t = audioCtx.currentTime + i * 0.12;
+      gain.gain.setValueAtTime(0.4, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+      osc.start(t);
+      osc.stop(t + 0.12);
+    });
+  } catch(e) {}
+}
+
+// ── FLASH ──
+function doFlash() {
+  const overlay = document.getElementById('flashOverlay');
+  let count = 0;
+  const interval = setInterval(() => {
+    overlay.classList.toggle('active');
+    count++;
+    if (count >= 8) { clearInterval(interval); overlay.classList.remove('active'); }
+  }, 150);
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (history.length === 0) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">No alerts triggered yet.</div></div>`;
+    return;
+  }
+  list.innerHTML = history.map(h => `
+    <div class="history-item">
+      <div>
+        <div style="font-family:Space Mono,monospace;font-size:13px;font-weight:700;color:var(--text)">${h.pair.slice(0,3)}/${h.pair.slice(3)}</div>
+        <div style="font-size:11px;color:${h.direction==='above'?'var(--buy)':'var(--sell)'};">${h.direction==='above'?'▲':'▼'} ${formatPrice(h.pair, h.price)} ${h.note ? '· ' + h.note : ''}</div>
+        <div class="history-time">${h.time}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:Space Mono,monospace;font-size:13px;font-weight:700;color:var(--warn);">HIT ${formatPrice(h.pair, h.hitAt)}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  history = [];
+  localStorage.setItem('fxHistory', JSON.stringify(history));
+  renderHistory();
+}
+
+// ── SETTINGS ──
+function toggleSetting(key) {
+  settings[key] = !settings[key];
+  localStorage.setItem('fxSettings', JSON.stringify(settings));
+  applySettings();
+}
+
+function applySettings() {
+  Object.keys(settings).forEach(key => {
+    const btn = document.getElementById('toggle' + key.charAt(0).toUpperCase() + key.slice(1));
+    if (btn) {
+      btn.className = 'toggle-large ' + (settings[key] ? 'on' : 'off');
+    }
+  });
+}
+
+// ── NOTIFICATIONS ──
+function checkNotifPermission() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'default') {
+    document.getElementById('notifBanner').style.display = 'flex';
+  }
+}
+
+function requestNotif() {
+  Notification.requestPermission().then(perm => {
+    document.getElementById('notifBanner').style.display = 'none';
+    if (perm === 'granted') {
+      new Notification('FX Alert', { body: 'Notifications enabled! 🎯' });
+    }
+  });
+}
+
+// ── INSTALL HINT ──
+function showInstallHint() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  if (!isStandalone) {
+    document.getElementById('installBanner').style.display = 'flex';
+  }
+}
+
+// ── TABS ──
+function showTab(name) {
+  ['alerts','add','history','settings'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === name ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((tab, i) => {
+    const names = ['alerts','add','history','settings'];
+    tab.classList.toggle('active', names[i] === name);
+  });
+  if (name === 'add') updatePipsNote();
+}
+
+// ── KEEP AWAKE (Screen Wake Lock) ──
+async function requestWakeLock() {
+  try {
+    if ('wakeLock' in navigator) {
+      await navigator.wakeLock.request('screen');
+    }
+  } catch(e) {}
+}
+requestWakeLock();
+
+// Unlock AudioContext on first tap
+document.addEventListener('touchstart', () => {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}, { once: true });
+
+init();
+</script>
+</body>
+</html>
